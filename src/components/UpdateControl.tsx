@@ -1,23 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Download, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Download, RefreshCw, CheckCircle2 } from 'lucide-react'
 
-type UpdateCheck = {
-  status: 'available' | 'current' | 'unsupported' | 'not-configured' | 'error'
-  currentVersion?: string
-  latestVersion?: string
-  message?: string
-  assetName?: string
-}
-type UpdateProgress = { percent: number | null; received: number; total: number }
-type UpdateApi = {
-  check: () => Promise<UpdateCheck>
-  download: () => Promise<{ ok: boolean; message?: string; version?: string }>
-  install: () => Promise<{ ok: boolean; message?: string }>
-  onProgress: (callback: (progress: UpdateProgress) => void) => () => void
-}
-declare global {
-  interface Window { teamHqUpdates?: UpdateApi }
-}
+type UpdateApi = NonNullable<typeof window.teamHqUpdates>
+type UpdateCheck = Awaited<ReturnType<UpdateApi['check']>>
+type UpdateProgress = Parameters<UpdateApi['onProgress']>[0] extends (progress: infer P) => void ? P : never
 
 export default function UpdateControl() {
   const [result, setResult] = useState<UpdateCheck | null>(null)
@@ -28,9 +14,14 @@ export default function UpdateControl() {
   async function check() {
     if (!window.teamHqUpdates) return
     setBusy(true)
-    const next = await window.teamHqUpdates.check()
-    setResult(next)
-    setBusy(false)
+    try {
+      const next = await window.teamHqUpdates.check()
+      setResult(next)
+    } catch (error) {
+      setResult({ status: 'error', message: error instanceof Error ? error.message : 'Could not check for updates.' })
+    } finally {
+      setBusy(false)
+    }
   }
 
   useEffect(() => {
@@ -44,18 +35,28 @@ export default function UpdateControl() {
     if (!window.teamHqUpdates) return
     setBusy(true)
     setProgress({ percent: 0, received: 0, total: 0 })
-    const response = await window.teamHqUpdates.download()
-    setBusy(false)
-    if (response.ok) setDownloaded(true)
-    else setResult({ status: 'error', message: response.message || 'Could not download the update.' })
+    try {
+      const response = await window.teamHqUpdates.download()
+      if (response.ok) setDownloaded(true)
+      else setResult({ status: 'error', message: response.message || 'Could not download the update.' })
+    } catch (error) {
+      setResult({ status: 'error', message: error instanceof Error ? error.message : 'Could not download the update.' })
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function install() {
     if (!window.teamHqUpdates) return
     setBusy(true)
-    const response = await window.teamHqUpdates.install()
-    if (!response.ok) {
-      setResult({ status: 'error', message: response.message || 'Could not start the installer.' })
+    try {
+      const response = await window.teamHqUpdates.install()
+      if (!response.ok) {
+        setResult({ status: 'error', message: response.message || 'Could not start the installer.' })
+        setBusy(false)
+      }
+    } catch (error) {
+      setResult({ status: 'error', message: error instanceof Error ? error.message : 'Could not start the installer.' })
       setBusy(false)
     }
   }
