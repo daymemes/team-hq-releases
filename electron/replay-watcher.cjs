@@ -116,20 +116,21 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
     return { ok: true }
   }
 
-  function findTeamSide(data) {
-    const names = session ? session.playerNames : []
+  function findTeamSide(data, knownNames) {
+    const names = knownNames || (session ? session.playerNames : [])
     const blue = (data.blue && data.blue.players || []).map(p => clean(p.name))
     const orange = (data.orange && data.orange.players || []).map(p => clean(p.name))
     const blueHits = blue.filter(n => names.includes(n)).length
     const orangeHits = orange.filter(n => names.includes(n)).length
-    if (blueHits === 0 && orangeHits === 0) return null
+    const minimum = Number(data.team_size || 3) >= 3 ? 2 : 1
+    if (blueHits < minimum && orangeHits < minimum) return null
     if (blueHits === orangeHits) return null
     return blueHits > orangeHits ? 'blue' : 'orange'
   }
 
   async function importDetails(item, data) {
     if (!session) throw new Error('Waiting for a signed-in TEAM HQ team.')
-    const side = findTeamSide(data)
+    const side = findTeamSide(data, item.playerNames)
     const own = side ? data[side] : null
     const opposing = side ? data[side === 'blue' ? 'orange' : 'blue'] : null
     const ourGoals = own && Number.isFinite(Number(own.goals)) ? Number(own.goals) : null
@@ -137,7 +138,7 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
     const result = ourGoals === null || opponentGoals === null ? 'unknown' : ourGoals > opponentGoals ? 'win' : ourGoals < opponentGoals ? 'loss' : 'unknown'
     const replayId = data.id || item.replayId
     const record = {
-      team_id: session.teamId,
+      team_id: item.teamId || session.teamId,
       ballchasing_replay_id: replayId,
       local_sha256: item.id,
       replay_url: 'https://ballchasing.com/replay/' + replayId,
@@ -158,7 +159,7 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
       opponent_goals: opponentGoals,
       result,
       opponent_name: (opposing && opposing.name) || (side ? 'Unknown opponent' : 'Unmatched teams'),
-      imported_by: session.userId,
+      imported_by: item.userId || session.userId,
       raw_data: data,
     }
     const url = session.supabaseUrl + '/rest/v1/team_matches?on_conflict=team_id%2Cballchasing_replay_id'
@@ -184,6 +185,10 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
     const token = getToken()
     if (!token) throw new Error('Add a Ballchasing API token in Match Imports settings.')
     if (!session) throw new Error('Waiting for a signed-in TEAM HQ team.')
+    if (item.userId && item.userId !== session.userId) throw new Error('This replay is queued for a different TEAM HQ account. Sign back into that account to finish importing it.')
+    if (!item.teamId) item.teamId = session.teamId
+    if (!item.userId) item.userId = session.userId
+    if (!item.playerNames || !item.playerNames.length) item.playerNames = session.playerNames
     if (!item.replayId) {
       update(item, { status: 'uploading', error: null })
       const bytes = fs.readFileSync(item.path)
@@ -255,6 +260,9 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
     if (queue.some(item => item.id === hash)) return
     queue.push({
       id: hash, path: file, filename: path.basename(file), status: 'queued',
+      teamId: session && session.teamId || null,
+      userId: session && session.userId || null,
+      playerNames: session && session.playerNames || [],
       attempts: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       replayId: null, replayUrl: null, error: null,
     })
@@ -284,9 +292,11 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
         if (['imported', 'failed'].includes(item.status)) continue
         if (item.nextAttemptAt && new Date(item.nextAttemptAt).getTime() > Date.now()) continue
         try {
+          if (item.userId && item.userId !== session.userId) continue
           await processItem(item)
           item.attempts = 0
           delete item.nextAttemptAt
+          lastError = null
           saveQueue()
         } catch (error) {
           item.attempts = (item.attempts || 0) + 1
