@@ -53,7 +53,7 @@ export default function Sidebar({ page, onNav }: { page: Page; onNav: (p: Page) 
     })
   }
   return (
-    <aside className="h-full min-h-0 w-[258px] shrink-0 flex flex-col border-r border-slate-700/40 bg-[#080f1d]/90 backdrop-blur-2xl">
+    <aside className="h-full min-h-0 max-h-full w-[258px] shrink-0 flex flex-col overflow-hidden border-r border-slate-700/40 bg-[#080f1d]/90 backdrop-blur-2xl">
       <div className="px-5 pt-6 pb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 grid place-items-center shadow-lg shadow-blue-500/20"><Orbit size={22} className="text-white"/></div>
@@ -64,7 +64,7 @@ export default function Sidebar({ page, onNav }: { page: Page; onNav: (p: Page) 
           {teams && teams.length > 1 ? <select aria-label="Active team" className="input !py-2" value={team?.id} onChange={e => setActiveTeam(e.target.value)}>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : <div className="flex items-center gap-2 text-sm font-semibold text-slate-100 truncate"><span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_9px_rgba(52,211,153,.8)]"/>{team?.name || 'Loading team'}</div>}
         </div>
       </div>
-      <nav aria-label="Main navigation" className="px-3 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1">
+      <nav aria-label="Main navigation" className="px-3 flex-1 min-h-0 overflow-y-auto overscroll-y-contain space-y-1 [scrollbar-gutter:stable] touch-pan-y">
         {orderedNav.map((n, i) => <div key={n.id}>
           {(i === 0 || orderedNav[i - 1].group !== n.group) && <div className="label px-3 pt-3 pb-2">{n.group}</div>}
           <button
