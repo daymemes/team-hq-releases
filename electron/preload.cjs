@@ -19,3 +19,17 @@ contextBridge.exposeInMainWorld('teamHqDiscord', {
 })
 
 contextBridge.exposeInMainWorld('teamHqScrims', { openGankster: () => ipcRenderer.invoke('scrims:open-gankster') })
+
+contextBridge.exposeInMainWorld('teamHqReplays', {
+  getStatus: () => ipcRenderer.invoke('replays:get-status'),
+  setToken: token => ipcRenderer.invoke('replays:set-token', token),
+  chooseFolder: () => ipcRenderer.invoke('replays:choose-folder'),
+  setSession: session => ipcRenderer.invoke('replays:set-session', session),
+  retryFailed: () => ipcRenderer.invoke('replays:retry-failed'),
+  scanNow: () => ipcRenderer.invoke('replays:scan-now'),
+  onStatus: callback => {
+    const listener = (_event, status) => callback(status)
+    ipcRenderer.on('replays:status', listener)
+    return () => ipcRenderer.removeListener('replays:status', listener)
+  },
+})

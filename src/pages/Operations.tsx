@@ -17,6 +17,7 @@ const hhmm = (value: string) => value.slice(0, 5)
 const prettyTime = (value: string) => new Date(`2000-01-01T${hhmm(value)}:00`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 const eventMeta: Record<string, { label: string; icon: typeof Swords; tone: string }> = {
   replay_review: { label: 'Replay review', icon: Film, tone: 'text-violet-300 bg-violet-400/10 border-violet-400/20' },
+  practice: { label: 'Practice', icon: CalendarDays, tone: 'text-emerald-300 bg-emerald-400/10 border-emerald-400/20' },
   scrim: { label: 'Scrim', icon: Swords, tone: 'text-sky-300 bg-sky-400/10 border-sky-400/20' },
   tournament_day: { label: 'Tournament day', icon: Trophy, tone: 'text-amber-300 bg-amber-400/10 border-amber-400/20' },
 }
@@ -26,6 +27,7 @@ export default function Operations({ page }: { page: Page }) {
   const { session } = useAuth()
   const [rows, setRows] = useState<Row[]>([])
   const [slots, setSlots] = useState<AvailabilitySlot[]>([])
+  const [attendance, setAttendance] = useState<Row[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -77,6 +79,13 @@ export default function Operations({ page }: { page: Page }) {
   useEffect(() => { if (!selectedDay || !days.some(d => dateOnly(d) === selectedDay)) setSelectedDay(weekStart) }, [weekStart, selectedDay])
   useEffect(() => { void load() }, [team?.id, page, refresh, weekStart])
   useEffect(() => {
+    let alive = true
+    if (page !== 'schedule' || !team || rows.length === 0) { setAttendance([]); return }
+    void supabase.from('team_event_attendance').select('*').eq('team_id', team.id).in('event_id', rows.map(r => r.id))
+      .then(({ data, error }) => { if (!alive) return; if (error) setError(error.message); else setAttendance(data || []) })
+    return () => { alive = false }
+  }, [page, team?.id, rows])
+  useEffect(() => {
     if (!team) return
     const channel = supabase.channel(`ops-${team.id}-${page}-${weekStart}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: realtimeTable, filter: `team_id=eq.${team.id}` }, () => setRefresh(x => x + 1))
@@ -117,6 +126,19 @@ export default function Operations({ page }: { page: Page }) {
     if (error) setError(error.message)
     else { setTitle(''); setBody(''); setWhen(''); setOpponent(''); setDue(''); setAssignee(''); setNotice('Published successfully.'); setRefresh(x => x + 1) }
     setBusy(false)
+  }
+  async function saveAttendance(eventId: string, status: string) {
+    if (!team || !session) return
+    setError(''); setNotice('')
+    if (!status) {
+      const { error } = await supabase.from('team_event_attendance').delete().eq('event_id', eventId).eq('user_id', session.user.id)
+      if (error) setError(error.message); else { setNotice('RSVP cleared.'); setRefresh(x => x + 1) }
+      return
+    }
+    const { error } = await supabase.from('team_event_attendance').upsert({
+      team_id: team.id, event_id: eventId, user_id: session.user.id, status, updated_at: new Date().toISOString(),
+    }, { onConflict: 'event_id,user_id' })
+    if (error) setError(error.message); else { setNotice('Your attendance response was saved.'); setRefresh(x => x + 1) }
   }
   async function update(id: string, patch: Row) {
     const { error } = await supabase.from(table).update(patch).eq('id', id)
@@ -222,11 +244,11 @@ export default function Operations({ page }: { page: Page }) {
     {page === 'schedule' && <div className="space-y-5">
       {isManager && <section className="panel p-5 md:p-6">
         <div className="font-display text-xl font-bold text-white mb-1">Build the schedule</div><p className="text-xs text-slate-500 mb-4">Keep the calendar focused on competitive team activities.</p>
-        <div className="grid md:grid-cols-2 gap-3"><label><span className="label block mb-1.5">Event name</span><input className="input" placeholder="e.g. vs. Nova Academy" value={title} onChange={e => setTitle(e.target.value)}/></label><label><span className="label block mb-1.5">Event type</span><select className="input" value={kind} onChange={e => setKind(e.target.value)}><option value="scrim">Scrim</option><option value="replay_review">Replay review</option><option value="tournament_day">Tournament day</option></select></label><label><span className="label block mb-1.5">Date and start time</span><input className="input" type="datetime-local" value={when} onChange={e => setWhen(e.target.value)}/></label><label><span className="label block mb-1.5">Opponent / event</span><input className="input" placeholder="Opponent, qualifier, bracket…" value={opponent} onChange={e => setOpponent(e.target.value)}/></label></div>
+        <div className="grid md:grid-cols-2 gap-3"><label><span className="label block mb-1.5">Event name</span><input className="input" placeholder="e.g. vs. Nova Academy" value={title} onChange={e => setTitle(e.target.value)}/></label><label><span className="label block mb-1.5">Event type</span><select className="input" value={kind} onChange={e => setKind(e.target.value)}><option value="scrim">Scrim</option><option value="practice">Practice</option><option value="replay_review">Replay review</option><option value="tournament_day">Tournament day</option></select></label><label><span className="label block mb-1.5">Date and start time</span><input className="input" type="datetime-local" value={when} onChange={e => setWhen(e.target.value)}/></label><label><span className="label block mb-1.5">Opponent / event</span><input className="input" placeholder="Opponent, qualifier, bracket…" value={opponent} onChange={e => setOpponent(e.target.value)}/></label></div>
         <label className="block mt-3"><span className="label block mb-1.5">Details</span><textarea className="input min-h-20" placeholder="Lobby details, format, links, replay IDs…" value={body} onChange={e => setBody(e.target.value)}/></label>
         <div className="flex justify-end mt-4"><button className="btn-primary" disabled={busy || !title.trim() || !when} onClick={() => void create()}><Plus size={15}/>{busy ? 'Adding…' : 'Add to schedule'}</button></div>
       </section>}
-      <div className="flex flex-wrap items-center gap-2">{[['all', 'All'], ['scrim', 'Scrims'], ['replay_review', 'Replay reviews'], ['tournament_day', 'Tournament days']].map(([value, label]) => <button key={value} onClick={() => setEventFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${eventFilter === value ? 'bg-accent/15 border-accent/50 text-sky-200' : 'border-line text-slate-500 hover:text-white'}`}>{label}</button>)}</div>
+      <div className="flex flex-wrap items-center gap-2">{[['all', 'All'], ['scrim', 'Scrims'], ['practice', 'Practice'], ['replay_review', 'Replay reviews'], ['tournament_day', 'Tournament days']].map(([value, label]) => <button key={value} onClick={() => setEventFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${eventFilter === value ? 'bg-accent/15 border-accent/50 text-sky-200' : 'border-line text-slate-500 hover:text-white'}`}>{label}</button>)}</div>
       {rows.filter(r => eventFilter === 'all' || r.event_type === eventFilter).length === 0 ? <Empty title="Nothing on the calendar">{isManager ? 'Add your next scrim, replay review, or tournament day above.' : 'Your managers have not added any events yet.'}</Empty> : <div className="space-y-3">{rows.filter(r => eventFilter === 'all' || r.event_type === eventFilter).map(r => {
         const meta = eventMeta[r.event_type] ?? eventMeta.scrim; const Icon = meta.icon
         return <article key={r.id} className="panel p-5 flex gap-4 items-start">
