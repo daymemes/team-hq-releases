@@ -118,6 +118,33 @@ create policy development_goals_delete_managers on public.team_development_goals
 for delete to authenticated using (public.is_team_manager(team_id));
 grant select, insert, update, delete on public.team_development_goals to authenticated;
 
+create or replace function public.update_my_development_status(goal_id uuid, new_status text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $
+declare
+  goal_row public.team_development_goals%rowtype;
+begin
+  if auth.uid() is null then raise exception 'You must be signed in.'; end if;
+  if new_status not in ('planned','in_progress','completed') then
+    raise exception 'Invalid development status.';
+  end if;
+  select * into goal_row from public.team_development_goals where id=goal_id;
+  if not found then raise exception 'Development goal not found.'; end if;
+  if goal_row.player_id <> auth.uid() or not public.is_team_member(goal_row.team_id) then
+    raise exception 'You can only update your own development progress.';
+  end if;
+  update public.team_development_goals
+  set status=new_status, updated_at=now()
+  where id=goal_id;
+end;
+$;
+
+revoke all on function public.update_my_development_status(uuid,text) from public;
+grant execute on function public.update_my_development_status(uuid,text) to authenticated;
+
 do $$
 begin
   if exists (select 1 from pg_publication where pubname='supabase_realtime') then
