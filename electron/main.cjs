@@ -19,8 +19,10 @@ function createWindow() {
     height: 920,
     minWidth: 1120,
     minHeight: 720,
-    backgroundColor: '#0b0d10',
+    backgroundColor: '#07060b',
     title: 'TEAM HQ',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#07060b', symbolColor: '#c4b5fd', height: 36 },
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -176,16 +178,24 @@ ipcMain.handle('updates:install', async () => {
   if (!downloadedInstaller || !fs.existsSync(downloadedInstaller)) {
     return { ok: false, message: 'Download the update before installing it.' }
   }
-  try {
-    const installDirectory = path.dirname(app.getPath('exe'))
-    // NSIS /D must be the final argument; this preserves a custom install location.
-    const installer = spawn(downloadedInstaller, ['/S', `/D=${installDirectory}`], { detached: true, stdio: 'ignore', windowsHide: true })
-    installer.unref()
-    setTimeout(() => app.quit(), 700)
-    return { ok: true }
-  } catch (error) {
-    return { ok: false, message: error.message || 'Could not launch the installer.' }
-  }
+  const installerPath = downloadedInstaller
+  const installDirectory = path.dirname(app.getPath('exe'))
+  // Start the installer only after TEAM HQ has fully exited so Windows can replace its files.
+  app.once('will-quit', () => {
+    try {
+      const installer = spawn(installerPath, ['/S', `/D=${installDirectory}`], {
+        detached: true, stdio: 'ignore', windowsHide: true,
+      })
+      installer.once('error', error => {
+        try { require('electron').dialog.showErrorBox('TEAM HQ update failed', error.message) } catch {}
+      })
+      installer.unref()
+    } catch (error) {
+      try { require('electron').dialog.showErrorBox('TEAM HQ update failed', error.message || 'Could not launch the installer.') } catch {}
+    }
+  })
+  app.quit()
+  return { ok: true, restarting: true }
 })
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
