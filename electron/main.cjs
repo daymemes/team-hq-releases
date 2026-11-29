@@ -4,6 +4,7 @@ const fs = require('fs')
 const https = require('https')
 const { spawn } = require('child_process')
 const updateConfig = require('./update-config.cjs')
+const setupDiscordPresence = require('./discord-presence.cjs')
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -164,6 +165,9 @@ ipcMain.handle('updates:install', async () => {
 })
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  setupDiscordPresence(app, ipcMain)
+  createWindow()
+})
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
