@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit, ClipboardCheck, History, BarChart3, UploadCloud, BookOpen, Target } from 'lucide-react'
 import { useAuth } from '../lib/Auth'
 import { useTeam } from '../lib/Team'
@@ -24,8 +25,35 @@ const NAV = [
 export default function Sidebar({ page, onNav }: { page: Page; onNav: (p: Page) => void }) {
   const { profile, signOut } = useAuth()
   const { team, teams, me, setActiveTeam, isManager } = useTeam()
+  const [navOrder, setNavOrder] = useState<string[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('teamhq.sidebarOrder')
+      const parsed = saved ? JSON.parse(saved) : []
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+    } catch { return [] }
+  })
+  useEffect(() => {
+    try { window.localStorage.setItem('teamhq.sidebarOrder', JSON.stringify(navOrder)) } catch { /* storage may be unavailable */ }
+  }, [navOrder])
+  const orderedNav = [...NAV].sort((a, b) => {
+    const ai = navOrder.indexOf(a.id)
+    const bi = navOrder.indexOf(b.id)
+    return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi)
+  })
+  const moveNavItem = (sourceId: string, targetId: string) => {
+    if (!sourceId || sourceId === targetId) return
+    setNavOrder(current => {
+      const order = current.length ? [...current] : NAV.map(item => item.id)
+      const from = order.indexOf(sourceId)
+      const to = order.indexOf(targetId)
+      if (from < 0 || to < 0) return order
+      order.splice(from, 1)
+      order.splice(to, 0, sourceId)
+      return order
+    })
+  }
   return (
-    <aside className="w-[258px] shrink-0 flex flex-col border-r border-slate-700/40 bg-[#080f1d]/90 backdrop-blur-2xl">
+    <aside className="h-full min-h-0 w-[258px] shrink-0 flex flex-col border-r border-slate-700/40 bg-[#080f1d]/90 backdrop-blur-2xl">
       <div className="px-5 pt-6 pb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 grid place-items-center shadow-lg shadow-blue-500/20"><Orbit size={22} className="text-white"/></div>
@@ -36,11 +64,18 @@ export default function Sidebar({ page, onNav }: { page: Page; onNav: (p: Page) 
           {teams && teams.length > 1 ? <select aria-label="Active team" className="input !py-2" value={team?.id} onChange={e => setActiveTeam(e.target.value)}>{teams.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select> : <div className="flex items-center gap-2 text-sm font-semibold text-slate-100 truncate"><span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_9px_rgba(52,211,153,.8)]"/>{team?.name || 'Loading team'}</div>}
         </div>
       </div>
-      <nav className="px-3 flex-1 space-y-1">
-        {NAV.map((n, i) => <div key={n.id}>
-          {(i === 0 || NAV[i - 1].group !== n.group) && <div className="label px-3 pt-3 pb-2">{n.group}</div>}
-          <button onClick={() => onNav(n.id)} className={`nav-item ${page === n.id ? 'nav-item-active' : ''}`}>
-            <n.icon size={17} className={page === n.id ? 'text-sky-300' : 'text-slate-500'}/><span className="flex-1 text-left">{n.label}</span>{page === n.id && <span className="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,.8)]"/>}
+      <nav aria-label="Main navigation" className="px-3 flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1">
+        {orderedNav.map((n, i) => <div key={n.id}>
+          {(i === 0 || orderedNav[i - 1].group !== n.group) && <div className="label px-3 pt-3 pb-2">{n.group}</div>}
+          <button
+            draggable
+            onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', n.id) }}
+            onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move' }}
+            onDrop={e => { e.preventDefault(); moveNavItem(e.dataTransfer.getData('text/plain'), n.id) }}
+            title="Drag to rearrange this tab"
+            onClick={() => onNav(n.id)}
+            className={`nav-item cursor-grab active:cursor-grabbing ${page === n.id ? 'nav-item-active' : ''}`}
+          >            <n.icon size={17} className={page === n.id ? 'text-sky-300' : 'text-slate-500'}/><span className="flex-1 text-left">{n.label}</span>{page === n.id && <span className="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,.8)]"/>}
           </button>
         </div>)}
       </nav>
