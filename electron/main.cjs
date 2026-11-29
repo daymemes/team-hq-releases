@@ -1,10 +1,11 @@
-const { app, BrowserWindow, shell, ipcMain } = require('electron')
+const { app, BrowserWindow, shell, ipcMain, dialog, safeStorage } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const https = require('https')
 const { spawn } = require('child_process')
 const updateConfig = require('./update-config.cjs')
 const setupDiscordPresence = require('./discord-presence.cjs')
+const setupReplayWatcher = require('./replay-watcher.cjs')
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -207,6 +208,7 @@ app.whenReady().then(() => {
   }
   setupDiscordPresence(app, ipcMain)
   createWindow()
+  setupReplayWatcher({ app, ipcMain, safeStorage, dialog, getWindow: () => win })
 })
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit() })
