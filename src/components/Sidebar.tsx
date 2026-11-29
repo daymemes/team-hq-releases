@@ -1,9 +1,9 @@
-import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit, ClipboardCheck, History, BarChart3, UploadCloud } from 'lucide-react'
+import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit, ClipboardCheck, History, BarChart3, UploadCloud, BookOpen, Target } from 'lucide-react'
 import { useAuth } from '../lib/Auth'
 import { useTeam } from '../lib/Team'
 import { Avatar, RoleBadge } from './ui'
 
-export type Page = 'dashboard' | 'roster' | 'playerhub' | 'playtime' | 'scrims' | 'matches' | 'performance' | 'imports' | 'availability' | 'schedule' | 'tasks' | 'announcements' | 'profile' | 'settings'
+export type Page = 'dashboard' | 'roster' | 'playerhub' | 'playtime' | 'scrims' | 'matches' | 'performance' | 'imports' | 'scouting' | 'development' | 'availability' | 'schedule' | 'tasks' | 'announcements' | 'profile' | 'settings'
 const NAV = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
   { id: 'roster', label: 'Team roster', icon: Users, group: 'Workspace' },
@@ -13,6 +13,8 @@ const NAV = [
   { id: 'matches', label: 'Match history', icon: History, group: 'Performance' },
   { id: 'performance', label: 'Team performance', icon: BarChart3, group: 'Performance' },
   { id: 'imports', label: 'Replay imports', icon: UploadCloud, group: 'Performance' },
+  { id: 'scouting', label: 'Opponent scouting', icon: BookOpen, group: 'Team growth' },
+  { id: 'development', label: 'Player development', icon: Target, group: 'Team growth' },
   { id: 'availability', label: 'Availability', icon: CalendarClock, group: 'Operations' },
   { id: 'schedule', label: 'Schedule', icon: CalendarDays, group: 'Operations' },
   { id: 'tasks', label: 'Team tasks', icon: ClipboardList, group: 'Operations' },
