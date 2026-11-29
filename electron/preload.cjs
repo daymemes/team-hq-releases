@@ -11,3 +11,9 @@ contextBridge.exposeInMainWorld('teamHqUpdates', {
     return () => ipcRenderer.removeListener('updates:progress', listener)
   },
 })
+
+contextBridge.exposeInMainWorld('teamHqDiscord', {
+  getStatus: () => ipcRenderer.invoke('discord:get-status'),
+  configure: (applicationId) => ipcRenderer.invoke('discord:configure', applicationId),
+  setContext: (context) => ipcRenderer.invoke('discord:set-context', context),
+})
