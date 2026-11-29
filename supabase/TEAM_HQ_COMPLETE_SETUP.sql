@@ -561,9 +561,13 @@ for delete to authenticated using (
 );
 grant select, insert, update, delete on public.weekly_availability_slots to authenticated;
 
--- Playtime requests: teammates can view; each player creates their own; managers review.
-create policy playtime_requests_select_members on public.playtime_requests
-for select to authenticated using (public.is_team_member(team_id));
+-- Playtime requests: only team leadership sees the queue; players can see their own requests.
+drop policy if exists playtime_requests_select_members on public.playtime_requests;
+drop policy if exists playtime_requests_select_leadership_or_self on public.playtime_requests;
+create policy playtime_requests_select_leadership_or_self on public.playtime_requests
+for select to authenticated using (
+  user_id = auth.uid() or public.is_team_manager(team_id)
+);
 create policy playtime_requests_insert_self on public.playtime_requests
 for insert to authenticated with check (
   user_id=auth.uid() and status='pending' and reviewed_by is null
