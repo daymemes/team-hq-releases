@@ -39,7 +39,7 @@ function Connect() {
 }
 
 function Shell() {
-  const { teams, team, error } = useTeam()
+  const { teams, team, members, error } = useTeam()
   const { profile, session } = useAuth()
   const [page, setPage] = useState<Page>('dashboard')
   useEffect(() => {
