@@ -20,7 +20,7 @@ const roleStyle: Record<Role, string> = {
   coach: 'bg-emerald-400/10 text-emerald-200 border-emerald-300/25',
 }
 export function RoleBadge({ role }: { role: Role }) {
-  return <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[.13em] border rounded-md px-2 py-1 ${roleStyle[role]}`}>{role === 'captain' && <Crown size={10}/ >}{ROLE_LABEL[role]}</span>
+  return <span className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[.13em] border rounded-md px-2 py-1 ${roleStyle[role]}`}>{role === 'captain' && <Crown size={10}/>}{ROLE_LABEL[role]}</span>
 }
 
 const availStyle: Record<Availability, string> = { available: 'text-emerald-300', limited: 'text-amber-300', unavailable: 'text-red-300' }
