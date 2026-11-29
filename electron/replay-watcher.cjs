@@ -53,7 +53,7 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
       connected: Boolean(session && session.accessToken && session.teamId),
       pending: queue.filter(x => ['queued', 'uploading', 'processing', 'retrying'].includes(x.status)).length,
       imported: queue.filter(x => x.status === 'imported').length,
-      failed: queue.filter(x => x.status === 'failed').length,
+      failed: queue.filter(x => ['failed', 'review'].includes(x.status)).length,
       lastError,
       recent: queue.slice(-12).reverse().map(({ id, filename, status: state, replayUrl, error, updatedAt }) => ({
         id, filename, status: state, replayUrl, error, updatedAt,
@@ -103,13 +103,24 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
       session = null
       return { ok: false, message: 'The signed-in team session is incomplete.' }
     }
+    const playerNames = Array.isArray(value.playerNames) ? [...new Set(value.playerNames.map(clean).filter(Boolean))] : []
+    const rosterChanged = !session || JSON.stringify(session.playerNames) !== JSON.stringify(playerNames) || session.teamId !== String(value.teamId)
     session = {
       supabaseUrl: url,
       anonKey: String(value.anonKey || ''),
       accessToken: String(value.accessToken),
       teamId: String(value.teamId),
       userId: String(value.userId),
-      playerNames: Array.isArray(value.playerNames) ? value.playerNames.map(clean).filter(Boolean) : [],
+      playerNames,
+    }
+    // Keep pending items aligned with the live roster. A held replay is reconsidered
+    // only when the roster changes, avoiding repeated API polling.
+    if (rosterChanged) {
+      for (const item of queue) {
+        if (item.status === 'review') item.status = 'queued'
+        if (!['imported', 'failed'].includes(item.status)) item.playerNames = playerNames
+      }
+      saveQueue()
     }
     publishStatus()
     void processQueue()
@@ -117,22 +128,30 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
   }
 
   function findTeamSide(data, knownNames) {
-    const names = knownNames || (session ? session.playerNames : [])
+    const names = [...new Set((knownNames || (session ? session.playerNames : [])).map(clean).filter(Boolean))]
+    const teamSize = Number(data.team_size || 3)
+    if (!Number.isInteger(teamSize) || teamSize < 1) return null
+    if (names.length < teamSize) return null
+
     const blue = (data.blue && data.blue.players || []).map(p => clean(p.name))
     const orange = (data.orange && data.orange.players || []).map(p => clean(p.name))
-    const blueHits = blue.filter(n => names.includes(n)).length
-    const orangeHits = orange.filter(n => names.includes(n)).length
-    const minimum = Number(data.team_size || 3) >= 3 ? 2 : 1
-    if (blueHits < minimum && orangeHits < minimum) return null
-    if (blueHits === orangeHits) return null
-    return blueHits > orangeHits ? 'blue' : 'orange'
+    const blueComplete = blue.length === teamSize && blue.every(name => name && names.includes(name))
+    const orangeComplete = orange.length === teamSize && orange.every(name => name && names.includes(name))
+    // Exactly one side must be a complete, roster-verified lineup.
+    if (blueComplete === orangeComplete) return null
+    return blueComplete ? 'blue' : 'orange'
   }
 
   async function importDetails(item, data) {
     if (!session) throw new Error('Waiting for a signed-in TEAM HQ team.')
     const side = findTeamSide(data, item.playerNames)
-    const own = side ? data[side] : null
-    const opposing = side ? data[side === 'blue' ? 'orange' : 'blue'] : null
+    if (!side) {
+      const error = new Error('Held for review: neither side is a complete ' + Number(data.team_size || 3) + '-player lineup made entirely of registered TEAM HQ players/substitutes. Check each player’s Rocket League username and roster role.')
+      error.review = true
+      throw error
+    }
+    const own = data[side]
+    const opposing = data[side === 'blue' ? 'orange' : 'blue']
     const ourGoals = own && Number.isFinite(Number(own.goals)) ? Number(own.goals) : null
     const opponentGoals = opposing && Number.isFinite(Number(opposing.goals)) ? Number(opposing.goals) : null
     const result = ourGoals === null || opponentGoals === null ? 'unknown' : ourGoals > opponentGoals ? 'win' : ourGoals < opponentGoals ? 'loss' : 'unknown'
@@ -300,6 +319,10 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
           saveQueue()
         } catch (error) {
           item.attempts = (item.attempts || 0) + 1
+          if (error.review) {
+            update(item, { status: 'review', error: error.message, nextAttemptAt: null })
+            continue
+          }
           const permanent = error.permanent || item.attempts >= 8
           const delay = error.retryAfter || Math.min(5 * 60 * 1000, 5000 * (2 ** Math.min(item.attempts, 6)))
           update(item, {
