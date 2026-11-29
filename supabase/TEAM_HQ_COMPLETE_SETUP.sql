@@ -369,7 +369,11 @@ begin
 end;
 $$;
 
-create or replace function public.create_invite(t uuid, r text, days integer, max_uses integer default null)
+-- Drop the existing signature first because PostgreSQL will not allow CREATE OR REPLACE
+-- to remove/change defaults already attached to its input parameters.
+drop function if exists public.create_invite(uuid,text,integer,integer);
+
+create function public.create_invite(t uuid, r text, days integer, max_uses integer default null)
 returns text
 language plpgsql security definer
 set search_path = public, auth, pg_temp
