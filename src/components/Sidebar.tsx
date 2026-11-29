@@ -1,12 +1,14 @@
-import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Settings2, Orbit } from 'lucide-react'
+import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit } from 'lucide-react'
 import { useAuth } from '../lib/Auth'
 import { useTeam } from '../lib/Team'
 import { Avatar, RoleBadge } from './ui'
 
-export type Page = 'dashboard' | 'roster' | 'availability' | 'schedule' | 'tasks' | 'announcements' | 'profile' | 'settings'
+export type Page = 'dashboard' | 'roster' | 'playerhub' | 'scrims' | 'availability' | 'schedule' | 'tasks' | 'announcements' | 'profile' | 'settings'
 const NAV = [
   { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, group: 'Workspace' },
   { id: 'roster', label: 'Team roster', icon: Users, group: 'Workspace' },
+  { id: 'playerhub', label: 'Player hub', icon: Trophy, group: 'Workspace' },
+  { id: 'scrims', label: 'Scrim finder', icon: Swords, group: 'Operations' },
   { id: 'availability', label: 'Availability', icon: CalendarClock, group: 'Operations' },
   { id: 'schedule', label: 'Schedule', icon: CalendarDays, group: 'Operations' },
   { id: 'tasks', label: 'Team tasks', icon: ClipboardList, group: 'Operations' },
