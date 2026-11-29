@@ -24,6 +24,8 @@ export default function Login() {
     setBusy(false)
   }
 
+  const features = [{ icon: Users, label: 'Roster' }, { icon: Swords, label: 'Operations' }, { icon: ShieldCheck, label: 'Team control' }]
+
   return (
     <div className="h-full overflow-y-auto grid place-items-center p-6 relative">
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_15%_20%,rgba(37,99,235,.22),transparent_38%),radial-gradient(ellipse_at_90%_80%,rgba(14,165,233,.12),transparent_34%)]"/>
@@ -33,7 +35,7 @@ export default function Login() {
           <div className="font-display text-5xl font-black tracking-tight text-white mt-6 leading-[1.05]">Your team.<br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">One command center.</span></div>
           <p className="text-slate-400 text-sm leading-relaxed mt-5 max-w-md">Coordinate players, plan scrims, review availability, and keep every teammate aligned before match day.</p>
           <div className="grid grid-cols-3 gap-3 mt-8 max-w-lg">
-            {[[Users,'Roster'],[Swords,'Operations'],[ShieldCheck,'Team control']].map(([Icon,label]) => <div key={String(label)} className="rounded-xl border border-slate-700/50 bg-slate-900/50 p-3"><div className="text-sky-300 mb-2"><Icon size={17}/></div><div className="text-xs font-semibold text-slate-300">{String(label)}</div></div>)}
+            {features.map(({ icon: Icon, label }) => <div key={label} className="rounded-xl border border-slate-700/50 bg-slate-900/50 p-3"><div className="text-sky-300 mb-2"><Icon size={17}/></div><div className="text-xs font-semibold text-slate-300">{label}</div></div>)}
           </div>
         </div>
         <form onSubmit={submit} className="panel p-7 md:p-8 space-y-4">
