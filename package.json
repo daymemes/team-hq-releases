@@ -1,7 +1,7 @@
 {
   "name": "team-hq",
   "productName": "TEAM HQ",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Rocket League esports team management",
   "main": "electron/main.cjs",
   "author": "TEAM HQ",
@@ -69,7 +69,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "YOUR_GITHUB_USERNAME",
+        "owner": "daymemes",
         "repo": "team-hq-releases"
       }
     ]
