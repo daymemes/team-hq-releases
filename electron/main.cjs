@@ -200,6 +200,11 @@ ipcMain.handle('updates:install', async () => {
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
 app.whenReady().then(() => {
+  // Register the installed Windows app to launch automatically at user sign-in.
+  // Skip development runs so `npm run dev` does not alter Windows startup settings.
+  if (process.platform === 'win32' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: true, path: process.execPath })
+  }
   setupDiscordPresence(app, ipcMain)
   createWindow()
 })
