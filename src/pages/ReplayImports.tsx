@@ -49,10 +49,10 @@ export default function ReplayImports() {
     setBusy(false)
   }
 
-  const tone = (state: string) => state === 'imported' ? 'text-emerald-300' : state === 'failed' ? 'text-red-300' : state === 'retrying' ? 'text-amber-300' : 'text-violet-300'
+  const tone = (state: string) => state === 'imported' ? 'text-emerald-300' : state === 'failed' ? 'text-red-300' : ['retrying', 'review'].includes(state) ? 'text-amber-300' : 'text-violet-300'
 
   return <>
-    <PageHeader title="Replay imports" sub="Connect Ballchasing once. TEAM HQ watches your replay folder and imports saved matches in the background." />
+    <PageHeader title="Replay imports" sub="TEAM HQ checks saved replays against your live roster before adding them to team results." />
     <div className="grid grid-cols-3 gap-3 mb-5">
       <div className="panel p-4"><div className="label">Queued / processing</div><div className="font-display text-3xl text-white font-bold mt-2">{status.pending}</div></div>
       <div className="panel p-4"><div className="label">Imported on this PC</div><div className="font-display text-3xl text-emerald-300 font-bold mt-2">{status.imported}</div></div>
@@ -84,7 +84,7 @@ export default function ReplayImports() {
 
     <section className="panel p-5">
       <div className="flex items-center justify-between gap-4">
-        <div><div className="flex items-center gap-2 text-white font-semibold"><UploadCloud size={17} className="text-violet-300"/>Background importer</div><p className="text-xs text-slate-500 mt-1">Once enabled, TEAM HQ checks for newly saved replay files while the desktop app is running.</p></div>
+        <div><div className="flex items-center gap-2 text-white font-semibold"><UploadCloud size={17} className="text-violet-300"/>Background importer</div><p className="text-xs text-slate-500 mt-1">Only imports a match when every player on exactly one side matches a registered captain, player, or substitute Rocket League username. Coaches are excluded. Unmatched replays are held for review and won't affect team results.</p></div>
         <div className={status.connected && status.tokenConfigured ? 'text-emerald-300 text-xs flex items-center gap-1' : 'text-amber-300 text-xs flex items-center gap-1'}>{status.connected && status.tokenConfigured ? <Wifi size={15}/> : <WifiOff size={15}/>} {status.connected && status.tokenConfigured ? 'Ready' : 'Waiting for setup'}</div>
       </div>
       <div className="flex gap-2 mt-4">

@@ -52,7 +52,12 @@ function Shell() {
       accessToken: session.access_token,
       teamId: team.id,
       userId: session.user.id,
-      playerNames: members.flatMap(m => [m.profile?.rl_username, m.profile?.username].filter((v): v is string => Boolean(v))),
+      // Only competitive roster roles count. Coaches and app display names are
+      // deliberately excluded; RL usernames are the identity source for replay matching.
+      playerNames: members
+        .filter(m => ['captain', 'player', 'substitute'].includes(m.role))
+        .map(m => m.profile?.rl_username)
+        .filter((v): v is string => Boolean(v && v.trim())),
     })
   }, [session?.access_token, session?.user.id, team?.id, members])
   useEffect(() => {
