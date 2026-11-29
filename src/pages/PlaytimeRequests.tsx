@@ -130,7 +130,7 @@ export default function PlaytimeRequests() {
             const member = memberById.get(request.user_id)
             return <article key={request.id} className="rounded-xl border border-white/[.07] bg-black/20 p-4">
               <div className="flex items-start gap-3">
-                <Avatar profile={member?.profile} size={42}/>
+                <Avatar profile={member?.profile ?? null} size={42}/>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-white">{member?.profile?.rl_username || member?.profile?.username || 'Former player'}</span>{member && <RoleBadge role={member.role}/>}</div>
                   <div className="mt-1 text-sm font-semibold text-violet-200">{requestLabels[request.request_type]}</div>
