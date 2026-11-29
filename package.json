@@ -1,7 +1,7 @@
 {
   "name": "team-hq",
   "productName": "TEAM HQ",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Rocket League esports team management",
   "main": "electron/main.cjs",
   "author": "TEAM HQ",
