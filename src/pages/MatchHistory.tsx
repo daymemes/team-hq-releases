@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Filter, Search, Swords, Clock3, MapPin, RefreshCw } from 'lucide-react'
+import { ExternalLink, Filter, Search, Swords, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useTeam } from '../lib/Team'
 import { PageHeader } from '../components/ui'
