@@ -8,6 +8,7 @@ import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
 import Roster from './pages/Roster'
 import PlayerHub from './pages/PlayerHub'
+import PlaytimeRequests from './pages/PlaytimeRequests'
 import ScrimFinder from './pages/ScrimFinder'
 import ProfilePage from './pages/Settings'
 import Operations from './pages/Operations'
@@ -53,6 +54,7 @@ function Shell() {
           {page === 'dashboard' && <Dashboard onNav={setPage} />}
           {page === 'roster' && <Roster />}
           {page === 'playerhub' && <PlayerHub />}
+          {page === 'playtime' && <PlaytimeRequests />}
           {page === 'scrims' && <ScrimFinder />}
           {page === 'availability' && <Operations page={page} />}
           {page === 'schedule' && <Operations page={page} />}
