@@ -21,11 +21,14 @@ create unique index if not exists playtime_requests_one_pending_per_player
 
 alter table public.playtime_requests enable row level security;
 drop policy if exists playtime_requests_select_members on public.playtime_requests;
+drop policy if exists playtime_requests_select_leadership_or_self on public.playtime_requests;
 drop policy if exists playtime_requests_insert_self on public.playtime_requests;
 drop policy if exists playtime_requests_update_managers on public.playtime_requests;
 
-create policy playtime_requests_select_members on public.playtime_requests
-for select to authenticated using (public.is_team_member(team_id));
+create policy playtime_requests_select_leadership_or_self on public.playtime_requests
+for select to authenticated using (
+  user_id = auth.uid() or public.is_team_manager(team_id)
+);
 create policy playtime_requests_insert_self on public.playtime_requests
 for insert to authenticated with check (
   user_id=auth.uid() and status='pending' and reviewed_by is null
