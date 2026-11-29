@@ -303,8 +303,9 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 drop trigger if exists on_auth_user_created_team_hq on auth.users;
-create trigger on_auth_user_created_team_hq
+create trigger on_auth_user_created
 after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
