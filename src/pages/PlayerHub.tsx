@@ -28,8 +28,11 @@ export default function PlayerHub() {
  const totals=(id:string)=>{const rows=stats.filter(x=>x.user_id===id);return {games:rows.length,g:rows.reduce((n,x)=>n+Number(x.goals||0),0),a:rows.reduce((n,x)=>n+Number(x.assists||0),0),s:rows.reduce((n,x)=>n+Number(x.saves||0),0)}}
  async function saveLineup(ids:string[]){
   if(!team||!isManager)return;setBusy(true);setError('');setNotice('')
-  const selected=new Set(ids.slice(0,3));const results=await Promise.all(members.map(m=>{const position=ids.indexOf(m.user_id);return supabase.from('team_members').update({is_starter:selected.has(m.user_id),lineup_position:position>=0&&position<3?position:null}).eq('team_id',team.id).eq('user_id',m.user_id)}))
-  const failed=results.find(x=>x.error);if(failed?.error)setError(failed.error.message);else{setNotice('Starting lineup synced to the team.');await reload()}
+  const selected=ids.slice(0,3);const clear=await supabase.from('team_members').update({is_starter:false,lineup_position:null}).eq('team_id',team.id)
+  if(clear.error){setError(clear.error.message);setBusy(false);setDragged(null);return}
+  let failure:string|null=null
+  for(let i=0;i<selected.length;i++){const result=await supabase.from('team_members').update({is_starter:true,lineup_position:i}).eq('team_id',team.id).eq('user_id',selected[i]);if(result.error){failure=result.error.message;break}}
+  if(failure)setError(failure);else{setNotice('Starting lineup synced to the team.');await reload()}
   setBusy(false);setDragged(null)
  }
  function dropSlot(index:number){
