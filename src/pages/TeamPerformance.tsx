@@ -42,7 +42,7 @@ export default function TeamPerformance() {
     const losses = known.filter(m => m.result === 'loss').length
     const scored = matches.reduce((n, m) => n + (m.our_goals ?? 0), 0)
     const conceded = matches.reduce((n, m) => n + (m.opponent_goals ?? 0), 0)
-    return { known: known.length, wins, losses, winRate: known.length ? Math.round(wins / known.length * 100) : 0, scored, conceded, difference: scored - conceded }
+    return { known: known.length, wins, losses, winRate: known.length ? Math.round(wins / known.length * 100) : 0, scored, conceded, difference: scored - conceded, avgDifference: known.length ? ((scored - conceded) / known.length).toFixed(2) : '—' }
   }, [matches])
   const form = matches.filter(m => m.result !== 'unknown').slice(0, 8)
   const chart = matches.slice(0, 10).reverse()
