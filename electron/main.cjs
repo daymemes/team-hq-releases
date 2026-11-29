@@ -11,6 +11,7 @@ if (!app.requestSingleInstanceLock()) app.quit()
 let win
 let availableUpdate = null
 let downloadedInstaller = null
+let ganksterWindow = null
 
 function createWindow() {
   win = new BrowserWindow({
@@ -35,6 +36,29 @@ function createWindow() {
   if (process.env.VITE_DEV_SERVER_URL) win.loadURL(process.env.VITE_DEV_SERVER_URL)
   else win.loadFile(path.join(__dirname, '../dist/index.html'))
 }
+
+ipcMain.handle('scrims:open-gankster', async () => {
+  try {
+    if (ganksterWindow && !ganksterWindow.isDestroyed()) { ganksterWindow.focus(); return { ok: true } }
+    ganksterWindow = new BrowserWindow({
+      width: 1280, height: 860, minWidth: 900, minHeight: 650,
+      title: 'Gankster · Rocket League Scrims', backgroundColor: '#0b0d10',
+      autoHideMenuBar: true, parent: win && !win.isDestroyed() ? win : undefined,
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    })
+    ganksterWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (url.startsWith('https://')) shell.openExternal(url)
+      return { action: 'deny' }
+    })
+    ganksterWindow.on('closed', () => { ganksterWindow = null })
+    await ganksterWindow.loadURL('https://rocketleague.gankster.gg/scrims')
+    return { ok: true }
+  } catch (error) {
+    if (ganksterWindow && !ganksterWindow.isDestroyed()) ganksterWindow.close()
+    ganksterWindow = null
+    return { ok: false, message: error.message || 'Could not open Gankster.' }
+  }
+})
 
 function versionParts(value) {
   return String(value || '').replace(/^v/i, '').split(/[.+-]/).slice(0, 3).map(n => Number.parseInt(n, 10) || 0)
