@@ -39,4 +39,13 @@ create policy "Managers can delete scrim player stats" on public.scrim_player_st
  exists(select 1 from public.team_members m where m.team_id=scrim_player_stats.team_id and m.user_id=auth.uid() and m.role in ('captain','coach'))
 );
 grant select,insert,update,delete on public.scrim_player_stats to authenticated;
+
+-- Persist the order of the three starting positions across devices.
+alter table public.team_members add column if not exists lineup_position integer;
+alter table public.team_members drop constraint if exists team_members_lineup_position_valid;
+alter table public.team_members add constraint team_members_lineup_position_valid check (lineup_position is null or lineup_position between 0 and 2);
+with ranked as (select ctid, row_number() over (partition by team_id order by joined_at, user_id) as position from public.team_members where is_starter = true)
+update public.team_members tm set is_starter = ranked.position <= 3, lineup_position = case when ranked.position <= 3 then (ranked.position - 1)::integer else null end from ranked where tm.ctid = ranked.ctid;
+create unique index if not exists team_members_unique_lineup_position on public.team_members(team_id, lineup_position) where lineup_position is not null;
+
 notify pgrst,'reload schema';
