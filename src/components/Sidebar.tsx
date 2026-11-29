@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit, ClipboardCheck, History, ChartNoAxesCombined, UploadCloud } from 'lucide-react'
+import { LayoutDashboard, LogOut, Users, CalendarDays, CalendarClock, ClipboardList, Megaphone, UserRound, Trophy, Swords, Settings2, Orbit, ClipboardCheck, History, BarChart3, UploadCloud } from 'lucide-react'
 import { useAuth } from '../lib/Auth'
 import { useTeam } from '../lib/Team'
 import { Avatar, RoleBadge } from './ui'
@@ -11,7 +11,7 @@ const NAV = [
   { id: 'playtime', label: 'Playtime requests', icon: ClipboardCheck, group: 'Workspace' },
   { id: 'scrims', label: 'Scrim finder', icon: Swords, group: 'Operations' },
   { id: 'matches', label: 'Match history', icon: History, group: 'Performance' },
-  { id: 'performance', label: 'Team performance', icon: ChartNoAxesCombined, group: 'Performance' },
+  { id: 'performance', label: 'Team performance', icon: BarChart3, group: 'Performance' },
   { id: 'imports', label: 'Replay imports', icon: UploadCloud, group: 'Performance' },
   { id: 'availability', label: 'Availability', icon: CalendarClock, group: 'Operations' },
   { id: 'schedule', label: 'Schedule', icon: CalendarDays, group: 'Operations' },
