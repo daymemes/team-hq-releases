@@ -17,6 +17,7 @@ export interface Member {
   role: Role
   availability: Availability
   is_starter: boolean
+  lineup_position?: number | null
   joined_at: string
   profile: Profile | null
 }
