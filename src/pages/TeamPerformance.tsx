@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowDownRight, ArrowUpRight, Goal, Shield, Swords, TrendingUp } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowUpRight, Target, Shield, Swords, TrendingUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useTeam } from '../lib/Team'
 import { PageHeader } from '../components/ui'
@@ -53,8 +53,8 @@ export default function TeamPerformance() {
     <div className="grid grid-cols-4 gap-3 mb-4">
       <Metric label="Matches played" value={matches.length} hint={stats.known + ' with a confirmed result'} icon={Swords}/>
       <Metric label="Win rate" value={stats.known ? stats.winRate + '%' : '—'} hint={stats.wins + ' wins · ' + stats.losses + ' losses'} icon={TrendingUp} color="text-emerald-300"/>
-      <Metric label="Goals scored" value={stats.scored} hint="Across imported matches" icon={Goal} color="text-sky-300"/>
-      <Metric label="Goal difference" value={(stats.difference > 0 ? '+' : '') + stats.difference} hint={stats.scored + ' for · ' + stats.conceded + ' against'} icon={Shield} color={stats.difference >= 0 ? 'text-emerald-300' : 'text-red-300'}/>
+      <Metric label="Targets scored" value={stats.scored} hint="Across imported matches" icon={Target} color="text-sky-300"/>
+      <Metric label="Target difference" value={(stats.difference > 0 ? '+' : '') + stats.difference} hint={stats.scored + ' for · ' + stats.conceded + ' against'} icon={Shield} color={stats.difference >= 0 ? 'text-emerald-300' : 'text-red-300'}/>
     </div>
     <div className="grid grid-cols-[1.4fr_.8fr] gap-4">
       <section className="panel p-5">
@@ -65,7 +65,7 @@ export default function TeamPerformance() {
           const opp = Math.max(4, ((m.opponent_goals || 0) / max) * 145)
           return <div key={m.id} className="flex-1 h-full flex flex-col justify-end items-center min-w-0"><div className="flex items-end gap-1 h-[150px] w-full justify-center"><div title={'For: ' + m.our_goals} className="w-3/12 max-w-5 rounded-t bg-violet-400/80" style={{ height: own + 'px' }}/><div title={'Against: ' + m.opponent_goals} className="w-3/12 max-w-5 rounded-t bg-slate-500/70" style={{ height: opp + 'px' }}/></div><div className="text-[9px] text-slate-600 mt-2">{i + 1}</div></div>
         })}</div> : <div className="h-52 grid place-items-center text-sm text-slate-500">{loading ? 'Loading match data…' : 'Save and import your first replay to start building team trends.'}</div>}
-        <div className="flex gap-4 mt-3 text-[10px] text-slate-500"><span><i className="inline-block w-2 h-2 rounded-sm bg-violet-400 mr-1.5"/>Goals for</span><span><i className="inline-block w-2 h-2 rounded-sm bg-slate-500 mr-1.5"/>Goals against</span></div>
+        <div className="flex gap-4 mt-3 text-[10px] text-slate-500"><span><i className="inline-block w-2 h-2 rounded-sm bg-violet-400 mr-1.5"/>Targets for</span><span><i className="inline-block w-2 h-2 rounded-sm bg-slate-500 mr-1.5"/>Targets against</span></div>
       </section>
       <section className="panel p-5">
         <div className="label">Recent form</div><div className="text-xs text-slate-500 mt-1">Most recent confirmed results</div>
