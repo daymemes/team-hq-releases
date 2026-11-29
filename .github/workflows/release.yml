@@ -12,6 +12,9 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+concurrency:
+  group: team-hq-release-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
