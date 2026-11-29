@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { isConfigured, saveConfig } from './lib/supabase'
+import { isConfigured, saveConfig, SUPABASE_URL, SUPABASE_ANON_KEY } from './lib/supabase'
 import { useAuth } from './lib/Auth'
+import MatchHistory from './pages/MatchHistory'
+import TeamPerformance from './pages/TeamPerformance'
+import ReplayImports from './pages/ReplayImports'
 import { TeamProvider, useTeam } from './lib/Team'
 import Sidebar, { type Page } from './components/Sidebar'
 import Login from './pages/Login'
@@ -37,8 +40,19 @@ function Connect() {
 
 function Shell() {
   const { teams, team, error } = useTeam()
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const [page, setPage] = useState<Page>('dashboard')
+  useEffect(() => {
+    if (!session || !team) { void window.teamHqReplays?.setSession(null); return }
+    void window.teamHqReplays?.setSession({
+      supabaseUrl: SUPABASE_URL,
+      anonKey: SUPABASE_ANON_KEY,
+      accessToken: session.access_token,
+      teamId: team.id,
+      userId: session.user.id,
+      playerNames: members.flatMap(m => [m.profile?.rl_username, m.profile?.username].filter((v): v is string => Boolean(v))),
+    })
+  }, [session?.access_token, session?.user.id, team?.id, members])
   useEffect(() => {
     void window.teamHqDiscord?.setContext({ page, teamName: team?.name || 'your team', playerName: profile?.rl_username || profile?.username || 'A player' })
   }, [page, team?.name, profile?.rl_username, profile?.username])
@@ -56,6 +70,9 @@ function Shell() {
           {page === 'playerhub' && <PlayerHub />}
           {page === 'playtime' && <PlaytimeRequests />}
           {page === 'scrims' && <ScrimFinder />}
+          {page === 'matches' && <MatchHistory />}
+          {page === 'performance' && <TeamPerformance />}
+          {page === 'imports' && <ReplayImports />}
           {page === 'availability' && <Operations page={page} />}
           {page === 'schedule' && <Operations page={page} />}
           {page === 'tasks' && <Operations page={page} />}
