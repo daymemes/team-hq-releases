@@ -106,15 +106,42 @@ export default function PlayerHub() {
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><div className="label mb-1 text-violet-300/80">Full squad</div><h2 className="font-display text-2xl font-bold text-white">Team roster</h2><p className="mt-1 text-xs text-slate-500">Player cards, in-game names, ranks and availability.</p></div><div className="flex items-center gap-2 text-xs text-slate-400"><Users size={15}/>{members.length} members</div></div>
         {members.length === 0 ? <Empty title="No players yet">Invite teammates to build your roster.</Empty> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {members.map(member => <article key={member.user_id} draggable={isManager} onDragStart={() => setDragged(member.user_id)} onDragEnd={() => setDragged(null)}
-            className="group relative overflow-hidden rounded-2xl border border-white/[.08] bg-gradient-to-br from-[#171320]/95 to-[#0d0b12]/95 p-5 transition-all duration-200 hover:-translate-y-1 hover:border-violet-300/30 hover:shadow-[0_18px_42px_rgba(0,0,0,.3)]">
-            <div className="absolute right-0 top-0 h-28 w-28 rounded-full bg-violet-500/[.07] blur-2xl transition group-hover:bg-violet-400/[.13]"/>
-            <div className="relative flex items-start gap-4"><Avatar profile={member.profile} size={60} online={online.has(member.user_id)}/><div className="min-w-0 flex-1"><div className="truncate text-lg font-extrabold text-white">{member.profile?.rl_username || member.profile?.username || 'Unknown player'}</div><div className="mt-1 truncate text-xs text-slate-500">@{member.profile?.username || 'player'}</div><div className="mt-2 flex flex-wrap gap-2"><RoleBadge role={member.role}/>{member.is_starter && <span className="rounded-md border border-violet-300/20 bg-violet-300/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-violet-200">Starting 3</span>}</div></div></div>
-            <div className="relative mt-5 grid grid-cols-2 gap-2"><div className="rounded-xl border border-white/[.06] bg-black/20 p-3"><div className="label mb-1">Current rank</div><div className="truncate text-sm font-semibold text-slate-200">{member.profile?.current_rank || 'Not set'}</div></div><div className="rounded-xl border border-white/[.06] bg-black/20 p-3"><div className="label mb-1">Peak rank</div><div className="truncate text-sm font-semibold text-slate-200">{member.profile?.peak_rank || 'Not set'}</div></div></div>
-            {member.profile?.bio && <p className="relative mt-4 line-clamp-2 min-h-9 text-xs leading-relaxed text-slate-400">{member.profile.bio}</p>}
-            <div className="relative mt-4 flex items-center justify-between border-t border-white/[.07] pt-3"><AvailTag a={member.availability}/><span className="text-[10px] text-slate-500">{online.has(member.user_id) ? 'Online' : 'Offline'}</span></div>
-            {isManager && !member.is_starter && <button disabled={busy || starters.length >= 3} onClick={() => promote(member.user_id)} className="btn-ghost mt-4 w-full !py-2 text-xs disabled:opacity-40"><Plus size={13}/> Add to starting three</button>}
-          </article>)}
+          {members.map(member => {
+            const displayName = member.profile?.rl_username || member.profile?.username || 'Unknown player'
+            const rank = member.profile?.current_rank || 'UNRANKED'
+            const peak = member.profile?.peak_rank || 'Not set'
+            const isCaptain = member.role === 'captain'
+            return <article key={member.user_id} draggable={isManager} onDragStart={() => setDragged(member.user_id)} onDragEnd={() => setDragged(null)}
+              className={`group relative isolate min-h-[340px] overflow-hidden rounded-[26px] border p-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_22px_55px_rgba(0,0,0,.38)] ${isCaptain ? 'border-amber-200/35 bg-gradient-to-br from-[#44351c] via-[#201b18] to-[#100e13]' : 'border-violet-200/25 bg-gradient-to-br from-[#35234d] via-[#1b1728] to-[#100e16]'}`}>
+              <div className="pointer-events-none absolute inset-0 opacity-70" style={{backgroundImage:'radial-gradient(ellipse at 80% 18%, rgba(255,255,255,.15), transparent 42%), linear-gradient(145deg, transparent 30%, rgba(255,255,255,.035) 50%, transparent 70%)'}}/>
+              <div className="relative flex items-center justify-between">
+                <div><div className="text-[9px] font-black uppercase tracking-[.24em] text-white/65">TEAM HQ • PLAYER CARD</div><div className={`mt-1 text-[10px] font-bold uppercase tracking-[.2em] ${isCaptain ? 'text-amber-200' : 'text-violet-200'}`}>{isCaptain ? 'Captain' : member.role}</div></div>
+                <div className="rounded-xl border border-white/15 bg-black/25 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-widest text-white/80">{member.is_starter ? 'STARTING III' : 'SQUAD'}</div>
+              </div>
+              <div className="relative mt-4 flex min-h-[150px] items-center gap-3">
+                <div className="relative shrink-0">
+                  <div className={`absolute -inset-3 rounded-full blur-2xl ${isCaptain ? 'bg-amber-300/20' : 'bg-violet-300/20'}`}/>
+                  <div className="relative rounded-full border-[3px] border-white/20 p-1 shadow-2xl"><Avatar profile={member.profile} size={112} online={online.has(member.user_id)}/></div>
+                </div>
+                <div className="min-w-0 flex-1 text-right">
+                  <div className={`text-4xl font-black leading-none tracking-tight ${isCaptain ? 'text-amber-100' : 'text-violet-100'}`}>{rank === 'UNRANKED' ? '—' : rank}</div>
+                  <div className="mt-2 text-[9px] font-black uppercase tracking-[.22em] text-white/55">Current rank</div>
+                  <div className="mt-3 inline-flex items-center rounded-lg border border-white/15 bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/80">{member.role}</div>
+                </div>
+              </div>
+              <div className="relative mt-2 border-t border-white/15 pt-3">
+                <div className="truncate text-xl font-black uppercase tracking-wide text-white">{displayName}</div>
+                <div className="mt-0.5 truncate text-[11px] text-white/55">@{member.profile?.username || 'player'}</div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><div className="text-[8px] font-bold uppercase tracking-[.18em] text-white/45">Peak rank</div><div className="mt-1 truncate text-xs font-bold text-white/90">{peak}</div></div>
+                  <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2"><div className="text-[8px] font-bold uppercase tracking-[.18em] text-white/45">Availability</div><div className="mt-1"><AvailTag a={member.availability}/></div></div>
+                </div>
+                {member.profile?.bio && <p className="mt-3 line-clamp-2 min-h-8 text-[10px] leading-relaxed text-white/60">{member.profile.bio}</p>}
+                <div className="mt-3 flex items-center justify-between text-[9px] font-bold uppercase tracking-[.15em] text-white/45"><span>{online.has(member.user_id) ? '● Online' : '○ Offline'}</span><span>CLRTY / TEAM HQ</span></div>
+              </div>
+              {isManager && !member.is_starter && <button disabled={busy || starters.length >= 3} onClick={() => promote(member.user_id)} className="btn-ghost relative mt-3 w-full !py-2 text-xs disabled:opacity-40"><Plus size={13}/> Add to starting three</button>}
+            </article>
+          })}
         </div>}
       </section>
       {!isManager && <div className="mt-6 flex items-center gap-2 text-xs text-slate-500"><Shield size={14}/> Only captains and managers can edit the starting lineup.</div>}
