@@ -226,6 +226,18 @@ alter table public.weekly_availability_slots drop constraint if exists weekly_av
 alter table public.weekly_availability_slots add constraint weekly_availability_slots_valid_status
   check (status in ('available','limited'));
 
+-- Keep existing starters, but give the first three stable lineup positions.
+with ranked_starters as (
+  select ctid, row_number() over (partition by team_id order by joined_at, user_id) as position
+  from public.team_members
+  where is_starter = true
+)
+update public.team_members tm
+set is_starter = ranked_starters.position <= 3,
+    lineup_position = case when ranked_starters.position <= 3 then (ranked_starters.position - 1)::integer else null end
+from ranked_starters
+where tm.ctid = ranked_starters.ctid;
+
 create unique index if not exists team_members_team_user_uidx on public.team_members(team_id,user_id);
 create unique index if not exists team_members_unique_lineup_position
   on public.team_members(team_id,lineup_position) where lineup_position is not null;
