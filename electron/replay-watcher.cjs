@@ -4,7 +4,7 @@ const crypto = require('crypto')
 
 const API = 'https://ballchasing.com/api'
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const clean = value => String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+const clean = value => String(value || '').trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog, getWindow }) {
   const userDir = app.getPath('userData')
@@ -130,7 +130,7 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
   function findTeamSide(data, knownNames) {
     const names = [...new Set((knownNames || (session ? session.playerNames : [])).map(clean).filter(Boolean))]
     const teamSize = Number(data.team_size || 3)
-    if (!Number.isInteger(teamSize) || teamSize < 1) return null
+    if (!Number.isInteger(teamSize) || teamSize < 2) return null
     if (names.length < teamSize) return null
 
     const blue = (data.blue && data.blue.players || []).map(p => clean(p.name))
