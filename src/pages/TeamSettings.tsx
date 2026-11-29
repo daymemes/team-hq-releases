@@ -5,6 +5,7 @@ import { useTeam } from '../lib/Team'
 import { useAuth } from '../lib/Auth'
 import { supabase, SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabase'
 import { ROLE_LABEL, type Invite, type Role } from '../lib/types'
+import DiscordPresencePanel from '../components/DiscordPresencePanel'
 
 type UpdateCheck = { status: string; currentVersion?: string; latestVersion?: string; message?: string; releaseName?: string; notes?: string }
 type Progress = { received: number; total: number; percent: number | null }
@@ -180,5 +181,5 @@ function InviteManagementSection() {
 
 export default function TeamSettings() {
   const { isManager } = useTeam()
-  return <><PageHeader title="Settings" sub="App updates and team administration."/><div className="space-y-5"><UpdatePanel/>{isManager && <><TeamIdentitySection/><InviteManagementSection/><AdminSupabasePanel/></>}</div></>
+  return <><PageHeader title="Settings" sub="App updates and team administration."/><div className="space-y-5"><DiscordPresencePanel/><UpdatePanel/>{isManager && <><TeamIdentitySection/><InviteManagementSection/><AdminSupabasePanel/></>}</div></>
 }
