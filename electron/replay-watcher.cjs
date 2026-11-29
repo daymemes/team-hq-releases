@@ -162,7 +162,7 @@ module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog
       imported_by: item.userId || session.userId,
       raw_data: data,
     }
-    const url = session.supabaseUrl + '/rest/v1/team_matches?on_conflict=team_id%2Cballchasing_replay_id'
+    const url = session.supabaseUrl + '/rest/v1/team_matches?on_conflict=team_id%2Clocal_sha256'
     const response = await fetch(url, {
       method: 'POST',
       headers: {
