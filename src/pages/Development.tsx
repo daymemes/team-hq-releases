@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, ClipboardList, Plus, Trash2 } from 'lucide-react'
+import { ClipboardList, Plus, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useTeam } from '../lib/Team'
 import { useAuth } from '../lib/Auth'
@@ -47,6 +47,10 @@ export default function Development() {
     const { error } = await supabase.from('team_development_goals').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', row.id)
     if (error) setError(error.message); else await load()
   }
+  async function updateOwnStatus(id: string, status: Goal['status']) {
+    const { error } = await supabase.rpc('update_my_development_status', { goal_id: id, new_status: status })
+    if (error) setError(error.message); else await load()
+  }
   async function remove(id: string) {
     if (!confirm('Delete this development goal?')) return
     const { error } = await supabase.from('team_development_goals').delete().eq('id', id)
@@ -70,7 +74,7 @@ export default function Development() {
       return <section key={row.id} className="panel p-5">
         <div className="flex items-start gap-3"><div className="w-10 h-10 rounded-xl bg-violet-400/10 text-violet-300 grid place-items-center"><ClipboardList size={18}/></div><div className="flex-1 min-w-0"><div className="flex items-center gap-2 flex-wrap"><h2 className="font-semibold text-white">{row.title}</h2><span className="text-[9px] uppercase tracking-wider rounded-full px-2 py-1 bg-violet-400/10 text-violet-300">{row.focus_area}</span></div><div className="text-[10px] text-slate-500 mt-1">{player?.profile?.rl_username || player?.profile?.username || 'Player'}{row.due_at ? ' · Due ' + new Date(row.due_at).toLocaleDateString() : ''}</div></div>{isManager && <button className="text-slate-600 hover:text-red-300" onClick={() => void remove(row.id)}><Trash2 size={15}/></button>}</div>
         {row.details && <p className="text-sm text-slate-400 mt-3 whitespace-pre-wrap">{row.details}</p>}
-        {isManager ? <div className="grid grid-cols-2 gap-3 mt-4"><label><span className="label block mb-1.5">Progress</span><select className="input" value={row.status} onChange={e => void update(row, { status: e.target.value as Goal['status'] })}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select></label><label><span className="label block mb-1.5">Coach feedback</span><input className="input" value={row.coach_feedback || ''} onChange={e => setRows(current => current.map(x => x.id === row.id ? { ...x, coach_feedback: e.target.value } : x))} onBlur={() => void update(row, { coach_feedback: rows.find(x => x.id === row.id)?.coach_feedback || '' })} placeholder="Feedback for the player…"/></label></div> : <div className="mt-4 flex items-center gap-2 text-xs"><CheckCircle2 size={14} className={row.status === 'completed' ? 'text-emerald-300' : 'text-slate-500'}/><span className="text-slate-400">{row.status.replace('_', ' ')}</span></div>}
+        <div className="grid grid-cols-2 gap-3 mt-4"><label><span className="label block mb-1.5">Progress</span><select className="input" value={row.status} onChange={e => isManager ? void update(row, { status: e.target.value as Goal['status'] }) : void updateOwnStatus(row.id, e.target.value as Goal['status'])}><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="completed">Completed</option></select></label>{isManager && <label><span className="label block mb-1.5">Coach feedback</span><input className="input" value={row.coach_feedback || ''} onChange={e => setRows(current => current.map(x => x.id === row.id ? { ...x, coach_feedback: e.target.value } : x))} onBlur={() => void update(row, { coach_feedback: rows.find(x => x.id === row.id)?.coach_feedback || '' })} placeholder="Feedback for the player…"/></label>}</div>
         {row.coach_feedback && !isManager && <div className="mt-3 rounded-lg bg-ink p-3"><div className="label mb-1">Coach feedback</div><p className="text-sm text-slate-300">{row.coach_feedback}</p></div>}
       </section>
     }) : <div className="panel p-10 text-center text-sm text-slate-500">No development goals assigned yet.</div>}</div>
