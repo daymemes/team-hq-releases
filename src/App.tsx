@@ -7,6 +7,8 @@ import Login from './pages/Login'
 import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
 import Roster from './pages/Roster'
+import PlayerHub from './pages/PlayerHub'
+import ScrimFinder from './pages/ScrimFinder'
 import ProfilePage from './pages/Settings'
 import Operations from './pages/Operations'
 import TeamSettings from './pages/TeamSettings'
@@ -50,6 +52,8 @@ function Shell() {
         <div key={page} className="animate-rise max-w-6xl mx-auto">
           {page === 'dashboard' && <Dashboard onNav={setPage} />}
           {page === 'roster' && <Roster />}
+          {page === 'playerhub' && <PlayerHub />}
+          {page === 'scrims' && <ScrimFinder />}
           {page === 'availability' && <Operations page={page} />}
           {page === 'schedule' && <Operations page={page} />}
           {page === 'tasks' && <Operations page={page} />}
