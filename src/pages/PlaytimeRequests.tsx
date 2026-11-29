@@ -38,12 +38,13 @@ export default function PlaytimeRequests() {
 
   const memberById = useMemo(() => new Map(members.map(m => [m.user_id, m])), [members])
   const minePending = rows.some(r => r.user_id === session?.user.id && r.status === 'pending')
-  const visibleRows = rows.filter(r => filter === 'all' || r.status === 'pending')
+  const visibleRows = rows.filter(r => (isManager || r.user_id === session?.user.id) && (!isManager || filter === 'all' || r.status === 'pending'))
 
   async function load() {
     if (!team) return
-    const { data, error } = await supabase.from('playtime_requests').select('*')
-      .eq('team_id', team.id).order('created_at', { ascending: false })
+    let query = supabase.from('playtime_requests').select('*').eq('team_id', team.id)
+    if (!isManager && session?.user.id) query = query.eq('user_id', session.user.id)
+    const { data, error } = await query.order('created_at', { ascending: false })
     if (error) setError(error.message)
     else { setRows((data ?? []) as RequestRow[]); setError('') }
   }
@@ -105,7 +106,7 @@ export default function PlaytimeRequests() {
     <div className="grid gap-5 lg:grid-cols-[.85fr_1.15fr]">
       <section className="panel p-5 md:p-6 h-fit">
         <div className="mb-1 flex items-center gap-2"><MessageSquare size={17} className="text-violet-300"/><h2 className="font-display text-xl font-bold text-white">Make a request</h2></div>
-        <p className="mb-5 text-xs leading-relaxed text-slate-500">Your request is private to your team. It will be visible to teammates and reviewed by the captain or coaches.</p>
+        <p className="mb-5 text-xs leading-relaxed text-slate-500">Your request is private. Only captains and coaches can review the team request queue. You can always see your own request status.</p>
         {minePending ? <div className="rounded-xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-sm text-amber-100"><Clock3 size={16} className="mb-2"/>You already have a request waiting for review. You can submit another once it has been reviewed.</div> : <>
           <label className="mb-2 block"><span className="label mb-1.5 block">What would you like to request?</span>
             <select className="input" value={kind} onChange={e => setKind(e.target.value as RequestKind)}>
@@ -117,15 +118,15 @@ export default function PlaytimeRequests() {
           <label className="mb-4 block"><span className="label mb-1.5 block">Reason / note (optional)</span><textarea className="input min-h-28 resize-y" maxLength={500} placeholder="Let the captain or coaches know what you're thinking…" value={note} onChange={e => setNote(e.target.value)}/></label>
           <button className="btn-primary w-full" disabled={busy} onClick={() => void submit()}>{busy ? 'Sending…' : 'Submit request'}</button>
         </>}
-        <div className="mt-5 rounded-xl border border-white/[.06] bg-black/20 p-3 text-[11px] leading-relaxed text-slate-500"><ShieldCheck size={14} className="mb-1 text-violet-300"/>Requests are a way to start a conversation, not an automatic lineup change. Only captain/coach approvals change the starting three.</div>
+        <div className="mt-5 rounded-xl border border-white/[.06] bg-black/20 p-3 text-[11px] leading-relaxed text-slate-500"><ShieldCheck size={14} className="mb-1 text-violet-300"/>Requests are private to team leadership. Only captain/coach approvals change the starting three.</div>
       </section>
 
       <section className="panel p-5 md:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="font-display text-xl font-bold text-white">{isManager ? 'Review requests' : 'Team requests'}</h2><p className="mt-1 text-xs text-slate-500">{isManager ? 'Approve or decline requests from your players.' : 'See the status of requests submitted by your team.'}</p></div>
-          <div className="flex rounded-lg border border-white/10 bg-black/20 p-1"><button onClick={() => setFilter('pending')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === 'pending' ? 'bg-violet-400/15 text-violet-200' : 'text-slate-500'}`}>Pending</button><button onClick={() => setFilter('all')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === 'all' ? 'bg-violet-400/15 text-violet-200' : 'text-slate-500'}`}>All</button></div>
+          <div><h2 className="font-display text-xl font-bold text-white">{isManager ? 'Captain & coach inbox' : 'Your request status'}</h2><p className="mt-1 text-xs text-slate-500">{isManager ? 'Private team queue — only captains and coaches can see these requests.' : 'Only you and team leadership can see your request.'}</p></div>
+          {isManager && <div className="flex rounded-lg border border-white/10 bg-black/20 p-1"><button onClick={() => setFilter('pending')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === 'pending' ? 'bg-violet-400/15 text-violet-200' : 'text-slate-500'}`}>Pending</button><button onClick={() => setFilter('all')} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${filter === 'all' ? 'bg-violet-400/15 text-violet-200' : 'text-slate-500'}`}>All</button></div>}
         </div>
-        {visibleRows.length === 0 ? <Empty title={filter === 'pending' ? 'No pending requests' : 'No requests yet'}>{isManager ? 'New player requests will appear here.' : 'When teammates submit playtime requests, they will appear here.'}</Empty> : <div className="space-y-3">
+        {visibleRows.length === 0 ? <Empty title={filter === 'pending' ? 'No pending requests' : 'No requests yet'}>{isManager ? 'New player requests will appear here.' : 'You have not submitted a request yet.'}</Empty> : <div className="space-y-3">
           {visibleRows.map(request => {
             const member = memberById.get(request.user_id)
             return <article key={request.id} className="rounded-xl border border-white/[.07] bg-black/20 p-4">
