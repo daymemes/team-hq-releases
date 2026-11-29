@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { GripVertical, Trophy, Activity, Save, Shield } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useTeam } from '../lib/Team'
+import { useAuth } from '../lib/Auth'
 import { Avatar, Empty, PageHeader } from '../components/ui'
 
 type Scrim = { id:string; title:string; opponent:string|null; starts_at:string; result:string|null }
 type Stat = { id:string; event_id:string; user_id:string; goals:number; assists:number; saves:number; shots:number; score:number|null }
 export default function PlayerHub() {
- const {team,members,online,isManager,reload}=useTeam()
+ const {team,members,online,isManager,reload}=useTeam(); const {session}=useAuth()
  const [scrims,setScrims]=useState<Scrim[]>([]); const [stats,setStats]=useState<Stat[]>([])
  const [dragged,setDragged]=useState<string|null>(null); const [busy,setBusy]=useState(false)
  const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [schemaMissing,setSchemaMissing]=useState(false)
@@ -38,9 +39,9 @@ export default function PlayerHub() {
   void saveLineup(ids)
  }
  async function recordStats(){
-  if(!team||!eventId||!playerId)return;const vals=[goals,assists,saves,shots].map(Number)
+  if(!team||!eventId||!playerId||!session)return;const vals=[goals,assists,saves,shots].map(Number)
   if(vals.some(x=>!Number.isInteger(x)||x<0||x>99)|| (score&&(!Number.isFinite(Number(score))||Number(score)<0))){setError('Enter valid non-negative stats.');return}
-  setBusy(true);setError('');const {error:e}=await supabase.from('scrim_player_stats').upsert({team_id:team.id,event_id:eventId,user_id:playerId,goals:vals[0],assists:vals[1],saves:vals[2],shots:vals[3],score:score?Number(score):null},{onConflict:'event_id,user_id'})
+  setBusy(true);setError('');const {error:e}=await supabase.from('scrim_player_stats').upsert({team_id:team.id,event_id:eventId,user_id:playerId,created_by:session.user.id,goals:vals[0],assists:vals[1],saves:vals[2],shots:vals[3],score:score?Number(score):null},{onConflict:'event_id,user_id'})
   if(e)setError(e.message);else{setNotice('Player stats saved.');const {data}=await supabase.from('scrim_player_stats').select('*').eq('team_id',team.id).in('event_id',scrims.map(x=>x.id));setStats((data??[]) as Stat[])}
   setBusy(false)
  }
