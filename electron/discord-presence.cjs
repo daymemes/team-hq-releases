@@ -139,6 +139,10 @@ module.exports = function setupDiscordPresence(app, ipcMain) {
   ipcMain.handle('discord:configure', (_event, id) => configure(id))
   ipcMain.handle('discord:set-context', (_event, next) => setContext(next))
   if (applicationId) connectPipe()
+  const retryTimer = setInterval(() => {
+    if (applicationId && !socket) connectPipe()
+  }, 5000)
+  app.on('before-quit', () => { clearInterval(retryTimer); disconnect() })
 
   return { status, setContext, disconnect }
 }
