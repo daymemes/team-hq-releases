@@ -123,7 +123,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, auth, pg_temp
-as $
+as $$
 declare
   goal_row public.team_development_goals%rowtype;
 begin
@@ -140,7 +140,7 @@ begin
   set status=new_status, updated_at=now()
   where id=goal_id;
 end;
-$;
+$$;
 
 revoke all on function public.update_my_development_status(uuid,text) from public;
 grant execute on function public.update_my_development_status(uuid,text) to authenticated;
