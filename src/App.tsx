@@ -61,7 +61,7 @@ function Shell() {
   if (teams === null) return <Splash text="Loading workspace" />
   if (!team) return <Onboarding />
   return (
-    <div className="h-full flex">
+    <div className="h-full min-h-0 flex overflow-hidden">
       <Sidebar page={page} onNav={setPage} />
       <main className="flex-1 overflow-y-auto p-8">
         <div className="max-w-6xl mx-auto flex justify-end mb-4"><UpdateControl /></div>
