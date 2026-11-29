@@ -4,7 +4,7 @@ const crypto = require('crypto')
 
 const API = 'https://ballchasing.com/api'
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const clean = value => String(value || '').trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const clean = value => String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 module.exports = function setupReplayWatcher({ app, ipcMain, safeStorage, dialog, getWindow }) {
   const userDir = app.getPath('userData')
