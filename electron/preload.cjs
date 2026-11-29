@@ -17,3 +17,5 @@ contextBridge.exposeInMainWorld('teamHqDiscord', {
   configure: (applicationId) => ipcRenderer.invoke('discord:configure', applicationId),
   setContext: (context) => ipcRenderer.invoke('discord:set-context', context),
 })
+
+contextBridge.exposeInMainWorld('teamHqScrims', { openGankster: () => ipcRenderer.invoke('scrims:open-gankster') })
