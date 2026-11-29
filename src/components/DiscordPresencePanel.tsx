@@ -12,10 +12,10 @@ export default function DiscordPresencePanel() {
 
   useEffect(() => {
     if (!window.teamHqDiscord) return
-    window.teamHqDiscord.getStatus().then(value => {
-      setStatus(value)
-      setApplicationId(value.applicationId)
-    }).catch(() => setMessage('Discord settings are only available in the Windows desktop app.'))
+    const refresh = () => window.teamHqDiscord!.getStatus().then(value => setStatus(value)).catch(() => undefined)
+    refresh().then(() => window.teamHqDiscord!.getStatus().then(value => setApplicationId(value.applicationId)))
+    const timer = window.setInterval(refresh, 1800)
+    return () => window.clearInterval(timer)
   }, [])
 
   async function save() {
