@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Camera, Check, Gamepad2, Medal, PencilLine, Save, Shield, Sparkles, UserRound } from 'lucide-react'
+import { Camera, Check, Gamepad2, PencilLine, Save, Shield, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/Auth'
 import { Avatar, PageHeader } from '../components/ui'
