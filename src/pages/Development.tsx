@@ -59,14 +59,14 @@ export default function Development() {
   return <>
     <PageHeader title="Player development" sub="Set individual improvement goals, assign focus areas and keep coach feedback alongside each player."/>
     {error && <div className="text-sm text-red-300 mb-3">{error}</div>}{notice && <div className="text-sm text-emerald-300 mb-3">{notice}</div>}
-    {isManager && <form onSubmit={add} className="panel p-5 mb-4 space-y-3">
+    {isManager && <form onSubmit={add} className="panel p-5 mb-4 space-y-3" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
       <div className="flex items-center gap-2 text-white font-semibold"><Plus size={16} className="text-violet-300"/>Assign a development goal</div>
       <div className="grid grid-cols-2 gap-3">
         <label><span className="label block mb-1.5">Player</span><select className="input" required value={playerId} onChange={e => setPlayerId(e.target.value)}><option value="">Select player…</option>{players.map(p => <option key={p.user_id} value={p.user_id}>{p.profile?.rl_username || p.profile?.username || 'Player'}</option>)}</select></label>
         <label><span className="label block mb-1.5">Focus area</span><select className="input" value={focus} onChange={e => setFocus(e.target.value)}>{['Mechanics','Positioning','Rotations','Challenges','Kickoffs','Composure','Communication','Replay review','General'].map(x => <option key={x}>{x}</option>)}</select></label>
       </div>
-      <label className="block"><span className="label block mb-1.5">Goal</span><input className="input" required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder="Example: Improve back-post rotations"/></label>
-      <div className="grid grid-cols-[1fr_220px] gap-3"><label><span className="label block mb-1.5">Details / assignment</span><textarea className="input min-h-20" maxLength={1000} value={details} onChange={e => setDetails(e.target.value)} placeholder="What should the player work on?"/></label><label><span className="label block mb-1.5">Target date</span><input className="input" type="date" value={due} onChange={e => setDue(e.target.value)}/></label></div>
+      <label className="block"><span className="label block mb-1.5">Goal</span><input type="text" autoComplete="off" className="input" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} required maxLength={120} value={title} onChange={e => setTitle(e.target.value)} placeholder="Example: Improve back-post rotations"/></label>
+      <div className="grid grid-cols-[1fr_220px] gap-3"><label><span className="label block mb-1.5">Details / assignment</span><textarea className="input min-h-20" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} maxLength={1000} value={details} onChange={e => setDetails(e.target.value)} placeholder="What should the player work on?"/></label><label><span className="label block mb-1.5">Target date</span><input className="input" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties} type="date" value={due} onChange={e => setDue(e.target.value)}/></label></div>
       <button className="btn-primary" disabled={busy || !playerId || !title.trim()}><Plus size={15}/>{busy ? 'Assigning…' : 'Assign goal'}</button>
     </form>}
     <div className="space-y-3">{rows.length ? rows.map(row => {
