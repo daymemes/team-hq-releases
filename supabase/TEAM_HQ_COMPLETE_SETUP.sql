@@ -56,6 +56,21 @@ alter table public.team_members add column if not exists is_starter boolean not 
 alter table public.team_members add column if not exists lineup_position integer;
 alter table public.team_members add column if not exists joined_at timestamptz not null default now();
 
+create table if not exists public.playtime_requests (
+  id uuid primary key default gen_random_uuid(),
+  team_id uuid not null references public.teams(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  request_type text not null check (request_type in ('starting_spot','more_playtime','step_down')),
+  note text not null default '',
+  status text not null default 'pending' check (status in ('pending','approved','declined')),
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id)
+);
+create index if not exists playtime_requests_team_created_idx on public.playtime_requests(team_id, created_at desc);
+create unique index if not exists playtime_requests_one_pending_per_player
+  on public.playtime_requests(team_id,user_id) where status='pending';
+
 -- ---------------------------------------------------------------------------
 -- Invites, schedule, tasks, announcements, notes and availability
 -- ---------------------------------------------------------------------------
@@ -413,7 +428,7 @@ begin
     from pg_policies
     where schemaname='public'
       and tablename in ('profiles','teams','team_members','invitations','team_events',
-        'team_tasks','team_announcements','member_notes','weekly_availability_slots','scrim_player_stats')
+        'team_tasks','team_announcements','member_notes','weekly_availability_slots','scrim_player_stats','playtime_requests')
   loop
     execute format('drop policy if exists %I on %I.%I',p.policyname,p.schemaname,p.tablename);
   end loop;
@@ -429,6 +444,7 @@ alter table public.team_announcements enable row level security;
 alter table public.member_notes enable row level security;
 alter table public.weekly_availability_slots enable row level security;
 alter table public.scrim_player_stats enable row level security;
+alter table public.playtime_requests enable row level security;
 
 -- Profiles: users manage their own profile; teammates can view profiles together.
 create policy profiles_select_self_or_teammate on public.profiles
@@ -545,6 +561,19 @@ for delete to authenticated using (
 );
 grant select, insert, update, delete on public.weekly_availability_slots to authenticated;
 
+-- Playtime requests: teammates can view; each player creates their own; managers review.
+create policy playtime_requests_select_members on public.playtime_requests
+for select to authenticated using (public.is_team_member(team_id));
+create policy playtime_requests_insert_self on public.playtime_requests
+for insert to authenticated with check (
+  user_id=auth.uid() and status='pending' and reviewed_by is null
+  and public.is_team_member(team_id)
+);
+create policy playtime_requests_update_managers on public.playtime_requests
+for update to authenticated using (public.is_team_manager(team_id))
+with check (public.is_team_manager(team_id));
+grant select, insert, update on public.playtime_requests to authenticated;
+
 -- Player stats: team-visible; managers record/edit them.
 create policy scrim_stats_select_members on public.scrim_player_stats
 for select to authenticated using (public.is_team_member(team_id));
@@ -602,7 +631,7 @@ do $$
 declare t text;
 begin
   if exists (select 1 from pg_publication where pubname='supabase_realtime') then
-    foreach t in array array['team_members','profiles','team_events','team_tasks','team_announcements','weekly_availability_slots','scrim_player_stats']
+    foreach t in array array['team_members','profiles','team_events','team_tasks','team_announcements','weekly_availability_slots','scrim_player_stats','playtime_requests']
     loop
       if not exists (
         select 1 from pg_publication_tables
