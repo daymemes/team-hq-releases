@@ -10,6 +10,7 @@ import Roster from './pages/Roster'
 import ProfilePage from './pages/Settings'
 import Operations from './pages/Operations'
 import TeamSettings from './pages/TeamSettings'
+import UpdateControl from './components/UpdateControl'
 
 function Splash({ text }: { text: string }) {
   return <div className="h-full grid place-items-center text-slate-500 font-display tracking-widest uppercase text-sm animate-pulse">{text}</div>
@@ -40,6 +41,7 @@ function Shell() {
     <div className="h-full flex">
       <Sidebar page={page} onNav={setPage} />
       <main className="flex-1 overflow-y-auto p-8">
+        <div className="max-w-6xl mx-auto flex justify-end mb-4"><UpdateControl /></div>
         {error && <div className="mb-4 rounded-lg border border-red-900 bg-red-950/50 text-red-300 text-sm px-4 py-3">Sync problem: {error}</div>}
         <div key={page} className="animate-rise max-w-6xl mx-auto">
           {page === 'dashboard' && <Dashboard onNav={setPage} />}
