@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, CircleAlert, FolderOpen, KeyRound, RefreshCw, UploadCloud, Wifi, WifiOff } from 'lucide-react'
 import { PageHeader } from '../components/ui'
-import type { ReplayImportStatus } from '../types/electron'
-
+type ReplayImportStatus = {
+  folder: string; folderExists: boolean; tokenConfigured: boolean; connected: boolean
+  pending: number; imported: number; failed: number; lastError: string | null
+  recent: Array<{ id: string; filename: string; status: string; replayUrl: string | null; error: string | null; updatedAt: string }>
+}
 const empty: ReplayImportStatus = {
   folder: '', folderExists: false, tokenConfigured: false, connected: false,
   pending: 0, imported: 0, failed: 0, lastError: null, recent: [],
