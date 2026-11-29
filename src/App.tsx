@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isConfigured, saveConfig } from './lib/supabase'
 import { useAuth } from './lib/Auth'
 import { TeamProvider, useTeam } from './lib/Team'
@@ -34,7 +34,11 @@ function Connect() {
 
 function Shell() {
   const { teams, team, error } = useTeam()
+  const { profile } = useAuth()
   const [page, setPage] = useState<Page>('dashboard')
+  useEffect(() => {
+    void window.teamHqDiscord?.setContext({ page, teamName: team?.name || 'your team', playerName: profile?.rl_username || profile?.username || 'A player' })
+  }, [page, team?.name, profile?.rl_username, profile?.username])
   if (teams === null) return <Splash text="Loading workspace" />
   if (!team) return <Onboarding />
   return (
