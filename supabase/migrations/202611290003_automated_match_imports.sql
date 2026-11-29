@@ -29,7 +29,8 @@ create table if not exists public.team_matches (
   imported_by uuid not null references auth.users(id),
   raw_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  constraint team_matches_team_replay_unique unique(team_id, ballchasing_replay_id)
+  constraint team_matches_team_replay_unique unique(team_id, ballchasing_replay_id),
+  constraint team_matches_team_hash_unique unique(team_id, local_sha256)
 );
 
 create index if not exists team_matches_team_date_idx
