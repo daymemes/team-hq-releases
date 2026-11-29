@@ -4,6 +4,8 @@ import { useAuth } from './lib/Auth'
 import MatchHistory from './pages/MatchHistory'
 import TeamPerformance from './pages/TeamPerformance'
 import ReplayImports from './pages/ReplayImports'
+import OpponentScouting from './pages/OpponentScouting'
+import Development from './pages/Development'
 import { TeamProvider, useTeam } from './lib/Team'
 import Sidebar, { type Page } from './components/Sidebar'
 import Login from './pages/Login'
@@ -73,6 +75,8 @@ function Shell() {
           {page === 'matches' && <MatchHistory />}
           {page === 'performance' && <TeamPerformance />}
           {page === 'imports' && <ReplayImports />}
+          {page === 'scouting' && <OpponentScouting />}
+          {page === 'development' && <Development />}
           {page === 'availability' && <Operations page={page} />}
           {page === 'schedule' && <Operations page={page} />}
           {page === 'tasks' && <Operations page={page} />}
