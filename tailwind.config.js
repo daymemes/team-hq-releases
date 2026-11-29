@@ -4,8 +4,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#080e1a', base: '#080d17', panel: '#111c2d', raised: '#17243a', line: '#25354c',
-        accent: { DEFAULT: '#3b82f6', soft: '#1d3a6b', glow: '#7dd3fc' },
+        ink: '#07060b', base: '#09070f', panel: '#171321', raised: '#211a2d', line: '#392d49',
+        accent: { DEFAULT: '#a855f7', soft: '#6d28d9', glow: '#d8b4fe' },
       },
       fontFamily: { sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'], display: ['Bahnschrift', 'Segoe UI Semibold', 'Inter', 'sans-serif'] },
       keyframes: { rise: { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'none' } } },
