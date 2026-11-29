@@ -26,6 +26,7 @@ export default function Operations({ page }: { page: Page }) {
   const { session } = useAuth()
   const [rows, setRows] = useState<Row[]>([])
   const [slots, setSlots] = useState<AvailabilitySlot[]>([])
+  const [attendance, setAttendance] = useState<Row[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -77,6 +78,13 @@ export default function Operations({ page }: { page: Page }) {
   useEffect(() => { if (!selectedDay || !days.some(d => dateOnly(d) === selectedDay)) setSelectedDay(weekStart) }, [weekStart, selectedDay])
   useEffect(() => { void load() }, [team?.id, page, refresh, weekStart])
   useEffect(() => {
+    let alive = true
+    if (page !== 'schedule' || !team || rows.length === 0) { setAttendance([]); return }
+    void supabase.from('team_event_attendance').select('*').eq('team_id', team.id).in('event_id', rows.map(r => r.id))
+      .then(({ data, error }) => { if (!alive) return; if (error) setError(error.message); else setAttendance(data || []) })
+    return () => { alive = false }
+  }, [page, team?.id, rows])
+  useEffect(() => {
     if (!team) return
     const channel = supabase.channel(`ops-${team.id}-${page}-${weekStart}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: realtimeTable, filter: `team_id=eq.${team.id}` }, () => setRefresh(x => x + 1))
@@ -117,6 +125,19 @@ export default function Operations({ page }: { page: Page }) {
     if (error) setError(error.message)
     else { setTitle(''); setBody(''); setWhen(''); setOpponent(''); setDue(''); setAssignee(''); setNotice('Published successfully.'); setRefresh(x => x + 1) }
     setBusy(false)
+  }
+  async function saveAttendance(eventId: string, status: string) {
+    if (!team || !session) return
+    setError(''); setNotice('')
+    if (!status) {
+      const { error } = await supabase.from('team_event_attendance').delete().eq('event_id', eventId).eq('user_id', session.user.id)
+      if (error) setError(error.message); else { setNotice('RSVP cleared.'); setRefresh(x => x + 1) }
+      return
+    }
+    const { error } = await supabase.from('team_event_attendance').upsert({
+      team_id: team.id, event_id: eventId, user_id: session.user.id, status, updated_at: new Date().toISOString(),
+    }, { onConflict: 'event_id,user_id' })
+    if (error) setError(error.message); else { setNotice('Your attendance response was saved.'); setRefresh(x => x + 1) }
   }
   async function update(id: string, patch: Row) {
     const { error } = await supabase.from(table).update(patch).eq('id', id)
