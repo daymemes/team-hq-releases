@@ -30,7 +30,9 @@ drop policy if exists "Managers can update scrim player stats" on public.scrim_p
 create policy "Managers can update scrim player stats" on public.scrim_player_stats for update to authenticated using (
  exists(select 1 from public.team_members m where m.team_id=scrim_player_stats.team_id and m.user_id=auth.uid() and m.role in ('captain','coach'))
 ) with check (
- created_by=auth.uid() and exists(select 1 from public.team_members m where m.team_id=scrim_player_stats.team_id and m.user_id=auth.uid() and m.role in ('captain','coach'))
+ exists(select 1 from public.team_members m where m.team_id=scrim_player_stats.team_id and m.user_id=auth.uid() and m.role in ('captain','coach'))
+ and exists(select 1 from public.team_members p where p.team_id=scrim_player_stats.team_id and p.user_id=scrim_player_stats.user_id)
+ and exists(select 1 from public.team_events e where e.id=scrim_player_stats.event_id and e.team_id=scrim_player_stats.team_id and e.event_type='scrim')
 );
 drop policy if exists "Managers can delete scrim player stats" on public.scrim_player_stats;
 create policy "Managers can delete scrim player stats" on public.scrim_player_stats for delete to authenticated using (
