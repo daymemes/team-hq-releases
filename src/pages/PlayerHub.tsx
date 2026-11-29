@@ -24,11 +24,11 @@ export default function PlayerHub() {
   if(statError){setSchemaMissing(statError.code==='42P01'||statError.message.includes('scrim_player_stats'));setStats([])}
   else{setSchemaMissing(false);setStats((data??[]) as Stat[])}
  })(); return()=>{live=false} },[team?.id,members.length,eventId])
- const starters=useMemo(()=>members.filter(x=>x.is_starter),[members]); const bench=useMemo(()=>members.filter(x=>!x.is_starter),[members])
+ const starters=useMemo(()=>members.filter(x=>x.is_starter).sort((a,b)=>(a.lineup_position??99)-(b.lineup_position??99)),[members]); const bench=useMemo(()=>members.filter(x=>!x.is_starter),[members])
  const totals=(id:string)=>{const rows=stats.filter(x=>x.user_id===id);return {games:rows.length,g:rows.reduce((n,x)=>n+Number(x.goals||0),0),a:rows.reduce((n,x)=>n+Number(x.assists||0),0),s:rows.reduce((n,x)=>n+Number(x.saves||0),0)}}
  async function saveLineup(ids:string[]){
   if(!team||!isManager)return;setBusy(true);setError('');setNotice('')
-  const selected=new Set(ids.slice(0,3));const results=await Promise.all(members.map(m=>supabase.from('team_members').update({is_starter:selected.has(m.user_id)}).eq('team_id',team.id).eq('user_id',m.user_id)))
+  const selected=new Set(ids.slice(0,3));const results=await Promise.all(members.map(m=>{const position=ids.indexOf(m.user_id);return supabase.from('team_members').update({is_starter:selected.has(m.user_id),lineup_position:position>=0&&position<3?position:null}).eq('team_id',team.id).eq('user_id',m.user_id)}))
   const failed=results.find(x=>x.error);if(failed?.error)setError(failed.error.message);else{setNotice('Starting lineup synced to the team.');await reload()}
   setBusy(false);setDragged(null)
  }
