@@ -66,9 +66,17 @@ function Shell() {
   if (teams === null) return <Splash text="Loading workspace" />
   if (!team) return <Onboarding />
   return (
-    <div className="h-full min-h-0 flex overflow-hidden">
-      <Sidebar page={page} onNav={setPage} />
-      <main className="flex-1 overflow-y-auto p-8">
+    <div className="h-full min-h-0 flex flex-col overflow-hidden">
+      <div
+        className="h-9 shrink-0 flex items-center px-5 border-b border-slate-700/20 bg-[#07060b]/95 select-none"
+        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
+        aria-hidden="true"
+      >
+        <span className="text-[10px] font-black tracking-[.24em] text-slate-600">TEAM HQ</span>
+      </div>
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        <Sidebar page={page} onNav={setPage} />
+        <main className="flex-1 overflow-y-auto p-8">
         <div className="max-w-6xl mx-auto flex justify-end mb-4"><UpdateControl /></div>
         {error && <div className="mb-4 rounded-lg border border-red-900 bg-red-950/50 text-red-300 text-sm px-4 py-3">Sync problem: {error}</div>}
         <div key={page} className="animate-rise max-w-6xl mx-auto">
@@ -89,7 +97,8 @@ function Shell() {
           {page === 'profile' && <ProfilePage />}
           {page === 'settings' && <TeamSettings />}
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   )
 }
